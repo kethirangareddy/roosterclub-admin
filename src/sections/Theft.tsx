@@ -18,8 +18,10 @@ export default function Theft({ onChange }: { onChange?: () => void }) {
   async function load() {
     setLoading(true);
     const { data, error } = await supabase.from('theft_alerts')
-      .select('*, users!theft_alerts_user_id_fkey(full_name, handle)')
-      .eq('status', 'active').order('created_at', { ascending: false }).limit(200);
+      // Explicit columns: exact lat/lng/geom are no longer readable (reporter's farm GPS).
+      .select('id, user_id, bird_breed, description, marks, taken_on, photo_url, media, reward_amount, district, state, status, created_at, expires_at, notified_at, found_at, users!theft_alerts_user_id_fkey(full_name, handle)')
+      .eq('status', 'active').gt('expires_at', new Date().toISOString())   // expired alerts aren't shown in the app either
+      .order('created_at', { ascending: false }).limit(200);
     if (error) alert('Could not load theft alerts: ' + error.message);
     setTheft(data || []);
     setLoading(false);

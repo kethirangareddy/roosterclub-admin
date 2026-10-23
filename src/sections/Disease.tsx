@@ -10,6 +10,7 @@ export default function Disease({ onChange }:{ onChange:()=>void }){
   const [rows,setRows]=useState<any[]>([]);
   const [loading,setLoading]=useState(true);
   const [edit,setEdit]=useState<any|null>(null);
+  const [pushing,setPushing]=useState<string|null>(null);
 
   async function load(){
     setLoading(true);
@@ -38,6 +39,8 @@ export default function Disease({ onChange }:{ onChange:()=>void }){
     // Blank region must be NULL, not '' — the app's Alerts list matches state to the
     // user's state OR NULL (all-India); an empty string matches neither and hides the alert.
     for(const f of ['state','district','mandal'] as const){ v[f]=(v[f]||'').trim()||null; }
+    // A district with no state would be treated as an all-India alert by the app.
+    if(v.district && !v.state){ alert('Pick a state for a district alert'); return; }
     const { error }= id ? await supabase.from('disease_alerts').update(v).eq('id',id)
                         : await supabase.from('disease_alerts').insert(v);
     if(error){ alert(error.message); return; }
@@ -46,10 +49,15 @@ export default function Disease({ onChange }:{ onChange:()=>void }){
   async function verifyPush(r:any){
     // Verify AND actually push the alert to the region via the edge function.
     // (Previously this only flipped verified/pushed_at and never sent a notification.)
-    const { data, error }=await supabase.functions.invoke('notify-disease-verified',{ body:{ alert_id:r.id } });
-    if(error){ alert('Could not verify & push: '+error.message); return; }
-    if(data?.error){ alert('Could not verify & push: '+data.error); return; }
-    load(); onChange();
+    // Disabled while running so a double-click can't send the push twice.
+    if(pushing) return;
+    setPushing(r.id);
+    try{
+      const { data, error }=await supabase.functions.invoke('notify-disease-verified',{ body:{ alert_id:r.id } });
+      if(error){ alert('Could not verify & push: '+error.message); return; }
+      if(data?.error){ alert('Could not verify & push: '+data.error); return; }
+      load(); onChange();
+    } finally { setPushing(null); }
   }
   async function remove(id:string){
     if(!confirm('Delete this alert?')) return;
@@ -96,7 +104,7 @@ export default function Disease({ onChange }:{ onChange:()=>void }){
                   </td>
                   <td className="muted">{timeAgo(r.created_at)}</td>
                   <td><div className="row-acts">
-                    {!r.verified && <button className="btn ok sm" onClick={()=>verifyPush(r)}><Send size={13}/> Verify & push</button>}
+                    {!r.pushed_at && <button className="btn ok sm" disabled={!!pushing} onClick={()=>verifyPush(r)}><Send size={13}/> {pushing===r.id?'Pushing…':'Verify & push'}</button>}
                     <button className="btn ghost sm" onClick={()=>setEdit({...r})}>Edit</button>
                     <button className="btn danger sm" onClick={()=>remove(r.id)}>Delete</button>
                   </div></td>

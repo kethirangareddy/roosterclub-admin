@@ -15,6 +15,7 @@ const CATEGORIES = [
   { value: 'accessories',     label: 'Accessories' },
   { value: 'cages',           label: 'Cages' },
   { value: 'apparel',         label: 'Apparel' },
+  { value: 'bsf',             label: 'BSF Farming' },
 ];
 const empty = { id: '', name: '', name_te: '', prepaid: true, delivery_included: true, brand: '', category: 'feed', price: '', mrp: '', unit: '', stock_count: '', description: '', image_url: '', images: [] as string[], state: '', district: '', mandal: '', status: 'active' };
 
