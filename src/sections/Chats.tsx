@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../supabase';
 import { MessagesSquare, Search, ChevronLeft, ArrowRight } from 'lucide-react';
 import { Empty, Loading, timeAgo, inr, UserLink, ListingLink } from '../ui';
@@ -19,6 +19,8 @@ const who = (name: string, handle: string) =>
 
 // live / pending / sold / expired — one word, colour-coded, so you can see at a
 // glance whether the thing being discussed is still buyable.
+const PAGE = 200;
+
 const STATUS_CLASS: Record<string, string> = {
   live: 'b-ok', pending: 'b-warn', sold: 'b-info', expired: 'b-mut', removed: 'b-danger',
 };
@@ -67,14 +69,44 @@ export default function Chats() {
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState('');
   const [active, setActive] = useState<Thread | null>(null);
+  const [hasMore, setHasMore] = useState(false);
+  const [moreBusy, setMoreBusy] = useState(false);
+  const [moreErr, setMoreErr] = useState<string | null>(null);
+  const reqId = useRef(0);
 
+  // First page: exactly { p_q, p_limit } — no p_before, so it works before and
+  // after the paging migration is applied.
   async function load() {
-    setLoading(true);
-    const { data, error } = await supabase.rpc('admin_all_chats', { p_q: q.trim() || null, p_limit: 200 });
+    const id = ++reqId.current;
+    setLoading(true); setMoreErr(null); setMoreBusy(false);
+    const { data, error } = await supabase.rpc('admin_all_chats', { p_q: q.trim() || null, p_limit: PAGE });
+    if (id !== reqId.current) return; // a newer search started
     if (error) alert('Could not load chats: ' + error.message);
-    setRows(data || []); setLoading(false);
+    const list: Thread[] = data || [];
+    setRows(list); setLoading(false);
+    setHasMore(!error && list.length >= PAGE && !!list[list.length - 1]?.last_message_at);
   }
-  useEffect(() => { load(); }, []);
+
+  async function loadMore() {
+    const last = rows[rows.length - 1];
+    if (!last?.last_message_at) { setHasMore(false); return; }
+    const id = reqId.current;
+    setMoreBusy(true); setMoreErr(null);
+    const { data, error } = await supabase.rpc('admin_all_chats',
+      { p_q: q.trim() || null, p_limit: PAGE, p_before: last.last_message_at });
+    if (id !== reqId.current) return;
+    setMoreBusy(false);
+    if (error) { setMoreErr('Could not load more: ' + error.message); setHasMore(false); return; }
+    const page: Thread[] = data || [];
+    setRows(prev => {
+      const seen = new Set(prev.map(r => r.chat_id));
+      return [...prev, ...page.filter(r => !seen.has(r.chat_id))];
+    });
+    setHasMore(page.length >= PAGE && !!page[page.length - 1]?.last_message_at);
+  }
+
+  // Debounced: re-query (and reset paging) 300 ms after typing stops.
+  useEffect(() => { const t = setTimeout(load, 300); return () => clearTimeout(t); }, [q]);
 
   if (active) {
     return (
@@ -142,6 +174,12 @@ export default function Chats() {
                 </div>
               </div>
             ))}
+            {moreErr && <div className="empty" style={{ color: 'var(--danger)' }}>{moreErr}</div>}
+            {hasMore && (
+              <button className="btn ghost sm" style={{ alignSelf: 'center' }} disabled={moreBusy} onClick={loadMore}>
+                {moreBusy ? 'Loading…' : 'Load more'}
+              </button>
+            )}
           </div>
         )}
       </div>

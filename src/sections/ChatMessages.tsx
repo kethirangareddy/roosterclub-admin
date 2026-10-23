@@ -12,6 +12,7 @@ function body(m: Msg) {
   if (m.deleted) return '🚫 message deleted';
   switch (m.type) {
     case 'image': return '📷 photo';
+    case 'video': return '🎥 video';
     case 'audio': return '🎤 voice note';
     case 'document': return '📎 ' + (m.attachment_name || 'file');
     case 'location_share': return '📍 location shared';
@@ -24,13 +25,18 @@ function body(m: Msg) {
 // Reusable buyer↔seller transcript for one chat. Seller right/gold, buyer left.
 export default function ChatMessages({ chatId, sellerId }:{ chatId: string; sellerId: string }) {
   const [msgs, setMsgs] = useState<Msg[] | null>(null);
+  const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
-    setMsgs(null);
+    setMsgs(null); setErr(null);
     supabase.rpc('admin_chat_messages', { p_chat: chatId })
-      .then(({ data, error }) => setMsgs(error ? [] : (data || [])));
+      .then(({ data, error }) => {
+        setErr(error ? error.message : null);
+        setMsgs(error ? [] : (data || []));
+      });
   }, [chatId]);
 
+  if (err) return <div className="empty" style={{ color: 'var(--danger)' }}>Could not load messages: {err}</div>;
   if (msgs === null) return <div className="loading">Loading messages…</div>;
   if (msgs.length === 0) return <div className="empty">No messages in this conversation.</div>;
 

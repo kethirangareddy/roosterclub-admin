@@ -39,10 +39,15 @@ export default function WaInbox(){
     if(!confirm(`Send this WhatsApp reply to +${sel}?\n\n"${text.slice(0,200)}"`)) return;
     setBusy(true);
     const { data, error }=await supabase.functions.invoke('wa-send-template',{ body:{ reply_to:sel, text } });
-    setBusy(false);
-    if(error || !(data as any)?.ok){
-      alert('Reply failed: '+((data as any)?.error||JSON.stringify((data as any)?.response||error?.message)).slice(0,400));
-    } else setDraft('');
+    if(error){
+      // non-2xx: the real reason is in the response body, not error.message
+      const msg=await (error as any).context?.json?.().then((j:any)=>j?.error||j?.message).catch(()=>null);
+      setBusy(false);
+      alert('Reply failed: '+String(msg||error.message).slice(0,400));
+    } else if(!(data as any)?.ok){
+      setBusy(false);
+      alert('Reply failed: '+((data as any)?.error||JSON.stringify((data as any)?.response)).slice(0,400));
+    } else { setBusy(false); setDraft(''); }
     loadThread(sel); loadThreads();
   }
 
@@ -83,7 +88,15 @@ export default function WaInbox(){
                 <div key={m.id} style={{display:'flex',justifyContent:m.direction==='out'?'flex-end':'flex-start',margin:'6px 0'}}>
                   <div style={{maxWidth:'75%',padding:'8px 11px',borderRadius:10,whiteSpace:'pre-wrap',fontSize:13.5,
                     background:m.direction==='out'?(m.status==='failed'?'#fde2e2':'#dcf8c6'):'#fff',border:'1px solid rgba(0,0,0,.06)'}}>
-                    {m.text||`[${m.content_type||'media'}]`}
+                    {m.media_url ? <>
+                      {m.content_type==='image'
+                        ? <a href={m.media_url} target="_blank" rel="noopener noreferrer">
+                            <img src={m.media_url} alt="photo" loading="lazy"
+                              style={{display:'block',maxWidth:220,maxHeight:220,borderRadius:8}}/></a>
+                        : <a href={m.media_url} target="_blank" rel="noopener noreferrer">
+                            Open {m.content_type||'media'}</a>}
+                      {m.text && <div style={{marginTop:4}}>{m.text}</div>}
+                    </> : (m.text||`[${m.content_type||'media'}]`)}
                     <div className="muted" style={{fontSize:10.5,marginTop:3,textAlign:'right'}}>
                       {new Date(m.created_at).toLocaleString()}{m.direction==='out'?(m.status==='failed'?' · failed':' · sent'):''}
                     </div>

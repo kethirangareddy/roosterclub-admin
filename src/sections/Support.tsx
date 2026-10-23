@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../supabase';
-import { Send, RefreshCw } from 'lucide-react';
+import { Send, RefreshCw, CheckCircle2 } from 'lucide-react';
 import { Empty, Loading, timeAgo, UserLink } from '../ui';
 
 // In-app "Rooster Club Team" chat (9 Oct 2026). Users write from the pinned row at the
@@ -48,6 +48,16 @@ export default function Support({ onChange }:{ onChange?:()=>void }){
     loadThread(sel); loadThreads();
   }
 
+  async function resolve(){
+    if(!sel) return;
+    if(!confirm(`Close this support chat with ${nameOf(cur)} and mark it resolved?`)) return;
+    setBusy(true);
+    const { error }=await supabase.rpc('admin_support_resolve',{ p_user:sel });
+    setBusy(false);
+    if(error){ alert('Could not close chat: '+error.message); return; }
+    loadThreads(); onChange?.();
+  }
+
   return (
     <>
       <h1 className="h1">Support</h1>
@@ -78,9 +88,13 @@ export default function Support({ onChange }:{ onChange?:()=>void }){
             <div className="card-h" style={{padding:'10px 14px'}}>
               <h2 style={{fontSize:14}}><UserLink id={sel}><b>{nameOf(cur)}</b></UserLink>
                 {cur?.handle && <span className="muted" style={{fontSize:12,marginLeft:8}}>@{cur.handle}</span>}</h2>
-              {Number(cur?.user_unread)>0
-                ? <span className="badge b-mut">They haven't read your last reply</span>
-                : null}
+              <div style={{display:'flex',gap:8,alignItems:'center'}}>
+                {Number(cur?.user_unread)>0
+                  ? <span className="badge b-mut">They haven't read your last reply</span>
+                  : null}
+                <button className="btn ghost sm" disabled={busy} onClick={resolve} title="Close this chat (mark resolved)">
+                  <CheckCircle2 size={13}/> Mark resolved</button>
+              </div>
             </div>
             <div style={{flex:1,overflowY:'auto',padding:14,maxHeight:480,background:'rgba(0,0,0,.02)'}}>
               {msgs.map(m=>(
