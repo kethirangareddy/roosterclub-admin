@@ -4,7 +4,7 @@ import type { Session } from '@supabase/supabase-js';
 import {
   LayoutDashboard, Inbox, ListChecks, Stethoscope, BookOpen, Bird, Siren, ShieldAlert,
   Rocket, Users as UsersIcon, Truck, Store, Star, Megaphone, Gavel, Flag, ShieldCheck, Award, Trophy, BarChart3, MessagesSquare, SlidersHorizontal, Search, Wallet, History as HistoryIcon, Shield, ChevronDown, ChevronRight,
-  Wheat,
+  Wheat, Bot,
 } from 'lucide-react';
 import CommandK, { Hit } from './CommandK';
 import { DetailCtx, decodeDetail, encodeDetail, type Detail } from './detail';
@@ -44,8 +44,9 @@ import Competitions from './sections/Competitions';
 import Syndicates from './sections/Syndicates';
 import Ads from './sections/Ads';
 import Support from './sections/Support';
+import AskQuestions from './sections/AskQuestions';
 
-type Key = 'dash'|'analytics'|'money'|'activity'|'approvals'|'listings'|'reports'|'kyc'|'badges'|'competitions'|'syndicates'|'featured'|'livefeed'|'shop'|'orders'|'feedorders'|'vets'|'kukuta'|'breeds'|'disease'|'theft'|'boosts'|'users'|'announce'|'auctions'|'community'|'chats'|'whatsapp'|'appconfig'|'ads'|'support';
+type Key = 'dash'|'analytics'|'money'|'activity'|'approvals'|'listings'|'reports'|'kyc'|'badges'|'competitions'|'syndicates'|'featured'|'livefeed'|'shop'|'orders'|'feedorders'|'vets'|'kukuta'|'breeds'|'disease'|'theft'|'boosts'|'users'|'announce'|'auctions'|'community'|'chats'|'whatsapp'|'appconfig'|'ads'|'support'|'ask';
 
 type NavItem = { key:Key; label:string; Icon:any; totalKey?:string };
 
@@ -63,6 +64,7 @@ const CORE: NavItem[] = [
   { key:'badges', label:'Badge Requests', Icon:Award },
   { key:'reports', label:'Reports', Icon:Flag },
   { key:'support', label:'Support', Icon:MessagesSquare },
+  { key:'ask', label:'Ask questions', Icon:Bot },
   { key:'chats', label:'Chats', Icon:MessagesSquare },
   { key:'whatsapp', label:'WhatsApp', Icon:MessagesSquare },
   { key:'announce', label:'Announcements', Icon:Megaphone },
@@ -354,6 +356,7 @@ export default function App(){
     community:<Community onChange={refreshCounts}/>,
     chats:<Chats/>,
     support:<Support onChange={refreshCounts}/>,
+    ask:<AskQuestions/>,
     whatsapp:<WaInbox/>,
     ads:<Ads/>,
     theft:<Theft onChange={refreshCounts}/>,
