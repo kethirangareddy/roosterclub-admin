@@ -5,8 +5,8 @@ import { Field, Loading } from '../ui';
 
 const LANGS: [string,string][] = [['en','English'],['te','తెలుగు'],['hi','हिंदी'],['kn','ಕನ್ನಡ'],['ta','தமிழ்'],['ml','മലയാളം']];
 const FEATURES: [string,string][] = [
-  ['auction','Auctions'],['forum','Forum'],['alerts','Alerts (disease/theft)'],
-  ['shop','Shop'],['vet','Doctors'],['livefeed','Live Feed'],
+  ['forum','Forum'],['alerts','Alerts (disease/theft)'],
+  ['shop','Shop'],['vet','Doctors'],
 ];
 
 /** Same rules the app applies in lib/appConfig.ts getPartnerLink — if this says
@@ -111,7 +111,7 @@ export default function AppConfig(){
             {LANGS.map(([code,name])=>(
               <Field key={code} label={name}>
                 <input style={{width:'100%'}} value={maint.message?.[code]??''} maxLength={140}
-                  placeholder={code==='en'?'e.g. Auctions paused tonight 9–10 PM for maintenance.':''}
+                  placeholder={code==='en'?'e.g. Shop paused tonight 9–10 PM for maintenance.':''}
                   onChange={e=>patch('maintenance',v=>({ ...v, message:{ ...(v.message??{}), [code]:e.target.value } }))}/>
               </Field>
             ))}

@@ -176,9 +176,9 @@ export function loc(r:{village?:string|null;mandal?:string|null;district?:string
 export function inr(n?:number|null){ return n==null?'—':'₹'+n.toLocaleString('en-IN'); }
 
 /* ---------- Founder's Badge outreach ----------
-   The badge is promised to the first 100 members only; the DB trigger
+   The badge is promised to 25 members only; the DB trigger
    trg_founder_badge_cap enforces that, this is just the number to show. */
-export const FOUNDER_CAP = 100;
+export const FOUNDER_CAP = 25;
 
 /** Pre-filled WhatsApp copy, keyed by users.language. Anything that isn't
     Telugu falls back to English (live data: en 104, te 77, kn 1, hi 1).
@@ -186,7 +186,7 @@ export const FOUNDER_CAP = 100;
 const FOUNDER_MSG: Record<string, string> = {
   en: `🐓 Welcome to Rooster Club!
 
-Special offer — *only for our first 100 members.*
+Special offer — *only for 25 members.*
 
 Invite 10 people to Rooster Club and you'll earn the *Founder's Badge* — a permanent mark of respect on your profile that nobody joining later can ever get.
 
@@ -195,11 +195,11 @@ Open the app → *Profile* → *Invite & Earn* → share your invite link
 
 Once 10 people join with your link, the badge is yours.
 
-Only 100 Founder's Badges will ever exist. Don't miss it.`,
+Only 25 Founder's Badges will ever exist. Don't miss it.`,
 
   te: `🐓 రూస్టర్ క్లబ్‌కి స్వాగతం!
 
-ప్రత్యేక ఆఫర్ — *మొదటి 100 మంది సభ్యులకు మాత్రమే.*
+ప్రత్యేక ఆఫర్ — *25 మంది సభ్యులకు మాత్రమే.*
 
 రూస్టర్ క్లబ్‌కి 10 మందిని ఆహ్వానించండి — *ఫౌండర్స్ బ్యాడ్జ్* మీ ప్రొఫైల్‌పై శాశ్వతంగా ఉంటుంది. తర్వాత చేరేవారికి ఇది ఎప్పటికీ దొరకదు.
 
@@ -208,7 +208,7 @@ Only 100 Founder's Badges will ever exist. Don't miss it.`,
 
 మీ లింక్ ద్వారా 10 మంది చేరగానే బ్యాడ్జ్ మీదే.
 
-మొత్తం 100 ఫౌండర్స్ బ్యాడ్జ్‌లు మాత్రమే. మిస్ చేసుకోకండి.`,
+మొత్తం 25 ఫౌండర్స్ బ్యాడ్జ్‌లు మాత్రమే. మిస్ చేసుకోకండి.`,
 };
 
 /** wa.me needs a bare international number: no +, no spaces, no leading zero.

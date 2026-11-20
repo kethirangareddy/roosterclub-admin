@@ -37,7 +37,7 @@ export default function UsersSection(){
   const [fCred,setFCred]=useState<'all'|'has'>('all'); // feature-credits filter (All users tab)
   const [fOnline,setFOnline]=useState<'all'|'online'>('all'); // online filter (All users tab)
   const [fRef,setFRef]=useState<'all'|'referred'|'referrer'>('all'); // referral filter (All users tab)
-  // Founder's Badge is capped at 100 (DB trigger trg_founder_badge_cap); show what's left.
+  // Founder's Badge is capped at 25 (DB trigger trg_founder_badge_cap); show what's left.
   const [founders,setFounders]=useState<{issued:number;remaining:number}|null>(null);
   // How many rows we asked the DB for, and how many actually match. admin_users
   // used to hard-cap at 200 and report that as the total — never trust rows.length.
@@ -100,7 +100,7 @@ export default function UsersSection(){
     const { error }=await supabase.from('users')
       .update({ badge:badge||null, badge_source:badge?'admin':null, badge_awarded_at:badge?new Date().toISOString():null }).eq('id',id);
     if(error){
-      // trg_founder_badge_cap rejects the 101st Founder's Badge.
+      // trg_founder_badge_cap rejects the 26th Founder's Badge.
       alert(/cap reached/i.test(error.message)
         ? `All ${FOUNDER_CAP} Founder's Badges have been issued — this one can't be given.`
         : 'Could not save badge: '+error.message);
@@ -138,7 +138,7 @@ export default function UsersSection(){
           <span className="muted" style={{fontSize:11.5}}>
             {founders.remaining===0
               ? 'Cap reached — the database will refuse any further Founder’s Badges.'
-              : 'Capped in the database, so the 101st can never be issued by mistake.'}
+              : 'Capped in the database, so the 26th can never be issued by mistake.'}
           </span>
         </div>
       )}

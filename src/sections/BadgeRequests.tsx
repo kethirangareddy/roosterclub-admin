@@ -37,7 +37,7 @@ export default function BadgeRequests({ onChange }:{ onChange?:()=>void }){
   }
   useEffect(()=>{ load(); },[tab]);
 
-  // Founder's Badge counter — capped at 100 by trg_founder_badge_cap in the DB.
+  // Founder's Badge counter — capped at 25 by trg_founder_badge_cap in the DB.
   const [founders,setFounders]=useState<{issued:number;remaining:number}|null>(null);
   async function loadFounders(){
     const { data }=await supabase.rpc('founder_badge_stats');

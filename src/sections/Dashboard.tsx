@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../supabase';
-import { Users, ListChecks, Inbox, Truck, Siren, Rocket, Stethoscope,
-  ShieldCheck, Flag, Award, Gavel, Star, CheckCircle2, ArrowRight, Sparkles,
+import { Users, ListChecks, Inbox, Siren, Rocket, Stethoscope,
+  ShieldCheck, Flag, Award, Star, CheckCircle2, ArrowRight, Sparkles,
   Activity, Radio, AlertTriangle, HeartPulse, Map as MapIcon, UserPlus, ReceiptText,
   MessagesSquare, Store, Shield, ShieldAlert, Repeat, Clock, ChevronDown, ChevronRight } from 'lucide-react';
 import { Loading, timeAgo, Modal, inr, UserLink, ListingLink, ReceiptLink } from '../ui';
@@ -33,10 +33,8 @@ const QUEUE: {key:string;label:string;go:string;Icon:any;sev:number;qp?:Record<s
   { key:'badges',     label:'Badge requests',               go:'badges',   Icon:Award,       sev:1 },
   { key:'orders',     label:'Shop orders to fulfil',        go:'orders',   Icon:Store,       sev:1 },
   { key:'syndicates', label:'Syndicates to approve',        go:'syndicates',Icon:Shield,     sev:0 },
-  { key:'auctions',   label:'Auctions to approve',          go:'auctions', Icon:Gavel,       sev:0 },
   { key:'featured',   label:'Feature requests',             go:'featured', Icon:Star,        sev:0 },
   { key:'boosts',     label:'Boosts to activate',           go:'boosts',   Icon:Rocket,      sev:0 },
-  { key:'livefeed',   label:'Live-feed sellers waiting',    go:'livefeed', Icon:Truck,       sev:0 },
   { key:'vets',       label:'Doctors awaiting approval',    go:'vets',     Icon:Stethoscope, sev:0 },
 ];
 

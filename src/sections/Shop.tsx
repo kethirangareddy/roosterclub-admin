@@ -30,6 +30,8 @@ export default function Shop() {
   const [apparel, setApparel] = useState<ApparelState | null>(null);
   const [grid, setGrid] = useState<StockGrid>({});
   const isApparel = edit?.category === 'apparel';
+  // Print-on-demand designs (apparel.types) are edited in Urbancrew → Apparel products.
+  const isTee = isApparel && !!(apparel as any)?.types?.length;
   // Accessories: box, steps, specs, Q&A, starter-kit items (shop_products.details).
   const [details, setDetails] = useState<DetailsForm | null>(null);
   const isAcc = edit?.category === 'accessories';
@@ -171,7 +173,13 @@ export default function Shop() {
       status: edit.status || 'active',
       name_te: edit.name_te?.trim() || null,
     };
-    if (isApparel && apparel) {
+    if (isTee && apparel) {
+      // Keep types, mockups, price and variants exactly as Urbancrew → Apparel products set them.
+      payload.apparel = { ...apparelPayload(apparel), types: (apparel as any).types, mockups: (apparel as any).mockups ?? {} };
+      payload.price = Math.min(...(apparel as any).types.map((t: any) => Number(t.price) || 0));
+      payload.mrp = null; payload.prepaid = true; payload.stock_count = 999;
+      payload.ships_from = 'maker'; payload.maker_name = 'Rooster Club Apparel';
+    } else if (isApparel && apparel) {
       if (!apparel.colours.length) { setSaving(false); alert('Add at least one colour.'); return; }
       if (!Object.values(grid).some((r) => Object.keys(r).length)) { setSaving(false); alert('Tick at least one size.'); return; }
       // Printed tees: paid by UPI up front, printed and shipped by our print partner.
@@ -192,7 +200,7 @@ export default function Shop() {
       const r = await supabase.from('shop_products').insert(payload).select('id').single();
       error = r.error; id = r.data?.id;
     }
-    if (!error && isApparel && id) error = await saveVariants(id, grid);
+    if (!error && isApparel && !isTee && id) error = await saveVariants(id, grid);
     setSaving(false);
     if (error) { alert('Could not save: ' + error.message); return; }
     setEdit(null); setApparel(null); load();
@@ -319,7 +327,9 @@ export default function Shop() {
                 <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={!!edit.prepaid} onChange={e => setEdit({ ...edit, prepaid: e.target.checked })} /> UPI prepaid only (recommended for printed tees)</label>
                 <label style={{ display: 'flex', gap: 6, alignItems: 'center' }}><input type="checkbox" checked={!!edit.delivery_included} onChange={e => setEdit({ ...edit, delivery_included: e.target.checked })} /> Price includes delivery</label>
               </div>
-              <ApparelEditor value={apparel} onChange={setApparel} grid={grid} onGrid={setGrid} upload={uploadUrls} />
+              {isTee
+                ? <div className="card" style={{ padding: 12, marginTop: 10, background: '#FFFBF2' }}>T-shirt types, prices, colours, sizes, mockups and print files for this design are in <b>Urbancrew → Apparel products</b>.</div>
+                : <ApparelEditor value={apparel} onChange={setApparel} grid={grid} onGrid={setGrid} upload={uploadUrls} />}
             </>
           )}
           {isAcc && details && (

@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from './supabase';
-import { Search, User, ListChecks, ReceiptText, Gavel, Flag, Megaphone, ShieldCheck,
+import { Search, User, ListChecks, ReceiptText, Flag, Megaphone, ShieldCheck,
   Award, Repeat, MapPin, Activity as ActivityIcon, Wallet, SlidersHorizontal, Inbox, MessageSquare } from 'lucide-react';
 
-export type HitKind = 'user' | 'listing' | 'receipt' | 'auction' | 'report';
+export type HitKind = 'user' | 'listing' | 'receipt' | 'report';
 export type Hit = { kind: HitKind; id: string; title: string; subtitle: string; created_at: string };
 
-const ICON: Record<HitKind, any> = { user: User, listing: ListChecks, receipt: ReceiptText, auction: Gavel, report: Flag };
-const LABEL: Record<HitKind, string> = { user: 'Users', listing: 'Listings', receipt: 'Receipts', auction: 'Auctions', report: 'Reports' };
+const ICON: Record<HitKind, any> = { user: User, listing: ListChecks, receipt: ReceiptText, report: Flag };
+const LABEL: Record<HitKind, string> = { user: 'Users', listing: 'Listings', receipt: 'Receipts', report: 'Reports' };
 
 /* The palette used to find records only. Half of what you want at 6am is a
    *place to act*, not a row — so commands come first and show with an empty box. */
@@ -25,7 +25,7 @@ const ACTIONS: Action[] = [
   { id:'config',    label:'App config / feature flags',hint:'change the app with no rebuild',       view:'appconfig', Icon:SlidersHorizontal },
 ];
 
-/** ⌘K / Ctrl+K palette — commands plus any user, listing, receipt, auction or report. */
+/** ⌘K / Ctrl+K palette — commands plus any user, listing, receipt or report. */
 export default function CommandK({ onOpenResult, onGo, onClose }:{
   onOpenResult:(h:Hit)=>void; onGo:(view:string,qp?:Record<string,string>)=>void; onClose:()=>void;
 }){
@@ -74,7 +74,7 @@ export default function CommandK({ onOpenResult, onGo, onClose }:{
   }
 
   // Group in fixed order, preserving flat index for arrow-key selection.
-  const order:HitKind[]=['user','listing','receipt','auction','report'];
+  const order:HitKind[]=['user','listing','receipt','report'];
   const grouped=order.map(k=>({ kind:k, items:hits.filter(h=>h.kind===k) })).filter(g=>g.items.length>0);
   let flat=acts.length-1;
 

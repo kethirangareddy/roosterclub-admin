@@ -3,7 +3,7 @@ import { supabase } from './supabase';
 import type { Session } from '@supabase/supabase-js';
 import {
   LayoutDashboard, Inbox, ListChecks, Stethoscope, BookOpen, Bird, Siren, ShieldAlert,
-  Rocket, Users as UsersIcon, Truck, Store, Star, Megaphone, Gavel, Flag, ShieldCheck, Award, Trophy, BarChart3, MessagesSquare, SlidersHorizontal, Search, Wallet, History as HistoryIcon, Shield, ChevronDown, ChevronRight,
+  Rocket, Users as UsersIcon, Truck, Store, Star, Megaphone, Flag, ShieldCheck, Award, Trophy, BarChart3, MessagesSquare, SlidersHorizontal, Search, Wallet, History as HistoryIcon, Shield, ChevronDown, ChevronRight,
   Wheat, Bot,
 } from 'lucide-react';
 import CommandK, { Hit } from './CommandK';
@@ -30,23 +30,23 @@ import Breeds from './sections/Breeds';
 import Disease from './sections/Disease';
 import Boosts from './sections/Boosts';
 import UsersSection from './sections/UsersSection';
-import LiveFeed from './sections/LiveFeed';
 import Shop from './sections/Shop';
 import Orders from './sections/Orders';
 import FeedOrders from './sections/FeedOrders';
 import Announcements from './sections/Announcements';
-import Auctions from './sections/Auctions';
 import Reports from './sections/Reports';
 import Kyc from './sections/Kyc';
 import BadgeRequests from './sections/BadgeRequests';
 import WaInbox from './sections/WaInbox';
+import WaBatches from './sections/WaBatches';
 import Competitions from './sections/Competitions';
 import Syndicates from './sections/Syndicates';
 import Ads from './sections/Ads';
 import Support from './sections/Support';
 import AskQuestions from './sections/AskQuestions';
+import Urbancrew from './sections/Urbancrew';
 
-type Key = 'dash'|'analytics'|'money'|'activity'|'approvals'|'listings'|'reports'|'kyc'|'badges'|'competitions'|'syndicates'|'featured'|'livefeed'|'shop'|'orders'|'feedorders'|'vets'|'kukuta'|'breeds'|'disease'|'theft'|'boosts'|'users'|'announce'|'auctions'|'community'|'chats'|'whatsapp'|'appconfig'|'ads'|'support'|'ask';
+type Key = 'dash'|'analytics'|'money'|'activity'|'approvals'|'listings'|'reports'|'kyc'|'badges'|'competitions'|'syndicates'|'featured'|'shop'|'orders'|'feedorders'|'vets'|'kukuta'|'breeds'|'disease'|'theft'|'boosts'|'users'|'announce'|'community'|'chats'|'whatsapp'|'wabatches'|'appconfig'|'ads'|'support'|'ask'|'urbancrew';
 
 type NavItem = { key:Key; label:string; Icon:any; totalKey?:string };
 
@@ -67,6 +67,7 @@ const CORE: NavItem[] = [
   { key:'ask', label:'Ask questions', Icon:Bot },
   { key:'chats', label:'Chats', Icon:MessagesSquare },
   { key:'whatsapp', label:'WhatsApp', Icon:MessagesSquare },
+  { key:'wabatches', label:'WA batches', Icon:BarChart3 },
   { key:'announce', label:'Announcements', Icon:Megaphone },
   { key:'ads', label:'Ads', Icon:Megaphone },
   { key:'activity', label:'Activity', Icon:HistoryIcon },
@@ -83,10 +84,9 @@ const MORE: NavItem[] = [
   { key:'competitions', label:'Competitions', Icon:Trophy, totalKey:'competitions' },
   { key:'featured', label:'Featured', Icon:Star, totalKey:'featured' },
   { key:'boosts', label:'Boosts', Icon:Rocket, totalKey:'boosts' },
-  { key:'auctions', label:'Auctions', Icon:Gavel, totalKey:'auctions' },
-  { key:'livefeed', label:'Live Feed', Icon:Truck, totalKey:'livefeed' },
   { key:'shop', label:'Shop', Icon:Store, totalKey:'shop' },
   { key:'orders', label:'Orders', Icon:Store, totalKey:'orders' },
+  { key:'urbancrew', label:'Urbancrew', Icon:Truck },
   { key:'feedorders', label:'Feed orders', Icon:Wheat },
   { key:'vets', label:'Doctors', Icon:Stethoscope, totalKey:'vets' },
   { key:'community', label:'Community', Icon:MessagesSquare, totalKey:'community' },
@@ -99,7 +99,7 @@ const KEYS = NAV.map(n=>n.key);
 // g + letter → jump to a section from anywhere (Gmail-style).
 const GNAV: Record<string,Key> = {
   d:'dash', n:'analytics', a:'approvals', r:'reports', k:'kyc', b:'badges',
-  f:'featured', s:'shop', u:'users', c:'community', x:'auctions', m:'announce', o:'appconfig',
+  f:'featured', s:'shop', u:'users', c:'community', m:'announce', o:'appconfig',
   y:'money', v:'activity', t:'theft', l:'listings',
 };
 
@@ -123,8 +123,6 @@ const TRIAGE: {key:Key;label:string;Icon:any}[]=[
   {key:'disease',label:'Disease',Icon:Siren},
   {key:'featured',label:'Featured',Icon:Star},
   {key:'boosts',label:'Boosts',Icon:Rocket},
-  {key:'auctions',label:'Auctions',Icon:Gavel},
-  {key:'livefeed',label:'Live feed',Icon:Truck},
   {key:'orders',label:'Orders',Icon:Store},
   {key:'feedorders',label:'Feed orders',Icon:Wheat},
 ];
@@ -176,7 +174,6 @@ export default function App(){
   function openHit(h:Hit){
     setCmdk(false);
     if(h.kind==='user'||h.kind==='listing'||h.kind==='receipt') commitDetail([{ kind:h.kind, id:h.id }],true);
-    else if(h.kind==='auction') setView('auctions');
     else if(h.kind==='report') setView('reports');
   }
   const pushDetail=(d:Detail)=>commitDetail([...detail,d],true);
@@ -350,14 +347,15 @@ export default function App(){
     competitions:<Competitions/>,
     syndicates:<Syndicates onChange={refreshCounts}/>,
     featured:<Featured onChange={refreshCounts}/>,
-    livefeed:<LiveFeed onChange={refreshCounts}/>, shop:<Shop/>, orders:<Orders/>, feedorders:<FeedOrders/>, vets:<Vets onChange={refreshCounts}/>,
+    shop:<Shop/>, orders:<Orders/>, urbancrew:<Urbancrew/>, feedorders:<FeedOrders/>, vets:<Vets onChange={refreshCounts}/>,
     kukuta:<Kukuta/>, breeds:<Breeds/>, disease:<Disease onChange={refreshCounts}/>,
-    boosts:<Boosts/>, users:<UsersSection/>, announce:<Announcements/>, auctions:<Auctions onChange={refreshCounts}/>,
+    boosts:<Boosts/>, users:<UsersSection/>, announce:<Announcements/>,
     community:<Community onChange={refreshCounts}/>,
     chats:<Chats/>,
     support:<Support onChange={refreshCounts}/>,
     ask:<AskQuestions/>,
     whatsapp:<WaInbox/>,
+    wabatches:<WaBatches/>,
     ads:<Ads/>,
     theft:<Theft onChange={refreshCounts}/>,
     appconfig:<AppConfig/>,

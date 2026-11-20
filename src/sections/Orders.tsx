@@ -129,7 +129,8 @@ export default function Orders() {
                     <td><Copyable value={r.order_no} title="Copy order number"><strong>{r.order_no}</strong></Copyable></td>
                     <td>
                       {/* buyer opens User-360; the phone copies on tap */}
-                      <UserLink id={r.buyer_id}>{r.contact_name || 'View buyer'}</UserLink><br />
+                      <UserLink id={r.buyer_id}>{r.contact_name || 'View buyer'}</UserLink>
+                      {r.source === 'web' && <> <span className="badge" title="Ordered on roosterclub.co.in/shop without an account">Website</span></>}<br />
                       <span className="mut"><Copyable value={r.contact_phone} title="Copy phone number"/></span>{' '}
                       <WaButton phone={r.contact_phone} label="WhatsApp" />
                     </td>

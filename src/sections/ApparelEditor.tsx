@@ -51,7 +51,8 @@ export function apparelPayload(a: ApparelState) {
 
 /** Write the size grid: upsert every chosen colour × size, hide the rest (never delete — orders point at them). */
 export async function saveVariants(productId: string, grid: StockGrid) {
-  const { data: existing } = await supabase.from('shop_product_variants').select('id, colour, size').eq('product_id', productId);
+  // Old colour × size grid only: print-on-demand tee variants (tee_type set) are managed in Urbancrew → Apparel products.
+  const { data: existing } = await supabase.from('shop_product_variants').select('id, colour, size').eq('product_id', productId).eq('tee_type', '');
   const rows: any[] = [];
   Object.entries(grid).forEach(([colour, sizes]) => {
     Object.entries(sizes).forEach(([size, stock]) => {
@@ -59,7 +60,7 @@ export async function saveVariants(productId: string, grid: StockGrid) {
     });
   });
   if (rows.length) {
-    const { error } = await supabase.from('shop_product_variants').upsert(rows, { onConflict: 'product_id,colour,size' });
+    const { error } = await supabase.from('shop_product_variants').upsert(rows, { onConflict: 'product_id,tee_type,colour,size' });
     if (error) return error;
   }
   const keep = new Set(rows.map((r) => r.colour + '|' + r.size));
@@ -72,7 +73,7 @@ export async function saveVariants(productId: string, grid: StockGrid) {
 }
 
 export async function loadVariants(productId: string): Promise<StockGrid> {
-  const { data } = await supabase.from('shop_product_variants').select('colour, size, stock_count, active').eq('product_id', productId);
+  const { data } = await supabase.from('shop_product_variants').select('colour, size, stock_count, active').eq('product_id', productId).eq('tee_type', '');
   const g: StockGrid = {};
   (data ?? []).forEach((v: any) => { if (!v.active) return; (g[v.colour] ??= {})[v.size] = v.stock_count; });
   return g;
