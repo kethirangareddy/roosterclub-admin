@@ -140,6 +140,7 @@ export default function Orders() {
                     <td>
                       <span className={'badge ' + BADGE[r.status as Status]}>{LABEL[r.status as Status]}</span>
                       {r.payment_method === 'upi' && <><br /><span className="mut">UPI{r.upi_ref ? ' · ' + r.upi_ref : ''}</span></>}
+                      {r.payment_method === 'ccavenue' && <><br /><span className="mut">{r.paid_at ? 'PAID online' : 'Online · not paid yet'}</span></>}
                     </td>
                     <td>{timeAgo(r.created_at)}</td>
                     <td style={{ whiteSpace: 'nowrap' }}>
@@ -187,7 +188,9 @@ export default function Orders() {
                 Subtotal {inr(open.subtotal)} · Delivery {open.delivery_fee === 0 ? 'FREE' : inr(open.delivery_fee)}
                 {' · '}<strong>Total {inr(open.total)}</strong> · {open.payment_method === 'upi'
                   ? <>UPI{open.upi_ref ? <> · ref <Copyable value={open.upi_ref} title="Copy UPI reference" /></> : ' · not paid yet'}{open.paid_at ? ' · paid ' + timeAgo(open.paid_at) : ''}</>
-                  : 'Cash on delivery'}
+                  : open.payment_method === 'ccavenue'
+                    ? <>Online (CCAvenue){open.paid_at ? <> · PAID {timeAgo(open.paid_at)}{open.ccav_payment_mode ? ' · ' + open.ccav_payment_mode : ''}{open.ccav_tracking_id ? <> · tracking <Copyable value={open.ccav_tracking_id} title="Copy CCAvenue tracking id" /></> : null} · do NOT collect cash</> : ' · not paid yet'}</>
+                    : 'Cash on delivery'}
               </p>
               {open.status === 'payment_review' && (
                 <div className="card" style={{ marginTop: 8, padding: 12, borderColor: '#BA7517' }}>
