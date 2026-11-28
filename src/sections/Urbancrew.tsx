@@ -1,13 +1,13 @@
 // Command Center → Urbancrew (16 Nov 2026). Printed tees are made by Urbancrew (Tirupur).
 // Four tabs:
 //   Today     — today's rows exactly as the sheet gets them (A–P + Order No / Customer),
-//               TOTAL / GST / OVERALL, "Send now", WhatsApp status, amount to pay, Mark paid.
+//               TOTAL / GST / OVERALL, "Send now", WhatsApp status, amount to pay. Shiprocket label is made on send.
 //   History   — past days: sheet tab, labels PDF, amount, paid / unpaid.
 //   Designs   — each design: selling price per T-shirt type, allowed colours, mockups per
 //               type + colour, and the hidden print fields (H–M). Cost and margin are worked
 //               out from the Rates tab.
 //   Rates     — Urbancrew blank + print prices, GST, and the sheet / WhatsApp settings.
-// The app never pays Urbancrew: Ranga pays by UPI himself, then taps "Mark paid".
+// The app never pays Urbancrew: Ranga pays by UPI himself. No Mark paid step (removed 28 Nov 2026).
 import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '../supabase';
 import { Empty, Field, Loading, Modal, inr } from '../ui';
@@ -112,15 +112,6 @@ function BatchActions({ b, onDone }: { b: any; onDone: () => void }) {
     b.urbancrew_amount = n;
     return true;
   }
-  async function markPaid(undo = false) {
-    if (!undo && b.urbancrew_amount == null && !(await setAmount())) return;
-    const ref = undo ? null : prompt(`Paid Urbancrew ${money(payable(b))} by UPI yourself?\nUPI reference (optional):`, '');
-    if (!undo && ref === null) return;
-    setBusy(true);
-    const { error } = await supabase.rpc('urbancrew_mark_paid', { p_batch: b.id, p_ref: ref || null, p_undo: undo });
-    setBusy(false);
-    if (error) alert(error.message); else onDone();
-  }
   async function retry() {
     setBusy(true);
     const { data, error } = await supabase.functions.invoke('urbancrew-daily', { body: { retry_batch: b.id } });
@@ -131,8 +122,6 @@ function BatchActions({ b, onDone }: { b: any; onDone: () => void }) {
   return (
     <div className="row-acts">
       {b.status === 'sent' && !b.paid_at && <button className="btn ghost sm" disabled={busy} onClick={async () => { if (await setAmount()) onDone(); }}>{b.urbancrew_amount == null ? "Enter Urbancrew's amount" : 'Change amount'}</button>}
-      {b.status === 'sent' && !b.paid_at && <button className="btn ok sm" disabled={busy} onClick={() => markPaid()}>Mark paid</button>}
-      {b.paid_at && <button className="btn ghost sm" disabled={busy} onClick={() => markPaid(true)}>Undo paid</button>}
       {(b.status === 'failed' || (b.status === 'sent' && b.wa_status !== 'sent')) && b.order_ids?.length > 0 &&
         <button className="btn ghost sm" disabled={busy} onClick={retry}>Retry sheet & WhatsApp</button>}
     </div>
