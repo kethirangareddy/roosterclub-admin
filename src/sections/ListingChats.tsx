@@ -18,15 +18,12 @@ export default function ListingChats({ listingId, onClose }:{
 }) {
   const [threads, setThreads] = useState<Thread[] | null>(null);
   const [active, setActive] = useState<Thread | null>(null);
-  const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
-    setErr(null);
+    let alive = true; setThreads(null); setActive(null);
     supabase.rpc('admin_listing_chats', { p_listing: listingId })
-      .then(({ data, error }) => {
-        setErr(error ? error.message : null);
-        setThreads(error ? [] : (data || []));
-      });
+      .then(({ data, error }) => { if (alive) setThreads(error ? [] : (data || [])); });
+    return () => { alive = false; };
   }, [listingId]);
 
   const title = active
@@ -36,8 +33,7 @@ export default function ListingChats({ listingId, onClose }:{
   return (
     <Modal title={title} onClose={onClose}>
       {!active ? (
-        err ? <div className="empty" style={{ color: 'var(--danger)' }}>Could not load conversations: {err}</div>
-        : threads === null ? <div className="loading">Loading…</div>
+        threads === null ? <div className="loading">Loading…</div>
         : threads.length === 0 ? <div className="empty">No one has chatted about this listing yet.</div>
         : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>

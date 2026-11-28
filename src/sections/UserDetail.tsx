@@ -1,9 +1,11 @@
+import { displayUrl } from '../jp2';
 import { useEffect, useState } from 'react';
 import { supabase } from '../supabase';
 import { Modal } from '../ui';
 import { ShieldCheck, Flag, Star, Store, ListChecks, IndianRupee, Users, BellRing, Send, Gift } from 'lucide-react';
 import { useDetail } from '../detail';
 import { BarChart, Bar, XAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
+import { toast } from '../feedback';
 
 const inr = (n: number) => '₹' + Number(n || 0).toLocaleString('en-IN');
 const day = (s: string) => new Date(s).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
@@ -20,38 +22,40 @@ export default function UserDetail({ userId, onClose }: { userId: string; onClos
   const [pushing, setPushing] = useState(false);
 
   async function sendPush() {
-    if (!pTitle.trim() || !pBody.trim()) { alert('Title and message are required.'); return; }
+    if (!pTitle.trim() || !pBody.trim()) { toast('Title and message are required.'); return; }
     setPushing(true);
     const { data, error } = await supabase.rpc('admin_notify_user', { p_user: userId, p_title: pTitle.trim(), p_body: pBody.trim() });
     setPushing(false);
-    if (error) { alert('Could not send: ' + error.message); return; }
-    alert(`Delivered to ${data ?? 0} device(s) — it's also in their in-app notifications.`);
+    if (error) { toast('Could not send: ' + error.message); return; }
+    toast(`Delivered to ${data ?? 0} device(s) — it's also in their in-app notifications.`);
     setCompose(false); setPTitle(''); setPBody('');
   }
   useEffect(() => {
     // Distinguish a real load failure from a genuinely missing user, instead of
     // collapsing every error into "User not found."
-    supabase.rpc('admin_user_overview', { p_user: userId }).then(({ data, error }) => setD(error ? { __error: error.message } : (data ?? {})));
+    let alive = true; setD(null);
+    supabase.rpc('admin_user_overview', { p_user: userId }).then(({ data, error }) => { if (alive) setD(error ? { __error: error.message } : (data ?? {})); });
+    return () => { alive = false; };
   }, [userId]);
   useEffect(() => {
     // Who referred this user, and whom they referred (users.referred_by is the source of truth).
-    setRefs(null);
-    supabase.rpc('admin_user_referrals', { p_user: userId }).then(({ data, error }) => setRefs(error ? { __error: error.message } : (data ?? {})));
+    let alive = true; setRefs(null);
+    supabase.rpc('admin_user_referrals', { p_user: userId }).then(({ data, error }) => { if (alive) setRefs(error ? { __error: error.message } : (data ?? {})); });
+    return () => { alive = false; };
   }, [userId]);
   useEffect(() => {
-    // Pull the user's latest KYC submission + signed photo URLs (1h) so the admin can
-    // eyeball the Aadhaar/selfie right here without hopping to the Verifications tab.
+    // Latest KYC request only. Photos are NOT fetched here — they open on tap through the
+    // kyc-admin service, which issues 5-minute links and logs every view.
+    let alive = true;
+    setZoom(null); setCompose(false);
     (async () => {
       setKyc(null);
       const { data } = await supabase.from('kyc_submissions')
-        .select('aadhaar_path,selfie_path,status,created_at')
+        .select('id,status,id_type,uidai_verified,photos_purged_at,created_at')
         .eq('user_id', userId).order('created_at', { ascending: false }).limit(1).maybeSingle();
-      if (!data) { setKyc({ none: true }); return; }
-      const out: any = { status: data.status };
-      if (data.aadhaar_path) { const a = await supabase.storage.from('kyc').createSignedUrl(data.aadhaar_path, 3600); out.a_url = a.data?.signedUrl; }
-      if (data.selfie_path) { const s = await supabase.storage.from('kyc').createSignedUrl(data.selfie_path, 3600); out.s_url = s.data?.signedUrl; }
-      setKyc(out);
+      if (alive) setKyc(data ? { ...data } : { none: true });
     })();
+    return () => { alive = false; };
   }, [userId]);
 
   const p = d?.profile;
@@ -150,11 +154,22 @@ export default function UserDetail({ userId, onClose }: { userId: string; onClos
               <ShieldCheck size={13} style={{ verticalAlign: -2 }} /> KYC photos{kyc?.status ? <span className="muted"> · {kyc.status}</span> : ''}
             </div>
             {!kyc ? <div className="muted" style={{ fontSize: 12.5 }}>Loading…</div>
-              : kyc.none ? <div className="muted" style={{ fontSize: 12.5 }}>No KYC submitted.</div> : (
+              : kyc.none ? <div className="muted" style={{ fontSize: 12.5 }}>No KYC submitted.</div>
+              : kyc.photos_purged_at ? <div className="muted" style={{ fontSize: 12.5 }}>Photos deleted 30 days after rejection.</div>
+              : kyc.shown && !kyc.a_url && !kyc.s_url ? <div className="muted" style={{ fontSize: 12.5 }}>No photos stored.</div>
+              : !kyc.a_url && !kyc.s_url ? (
+                <button className="btn ghost sm" disabled={kyc.loading} onClick={async () => {
+                  setKyc((k: any) => ({ ...k, loading: true }));
+                  const { data, error } = await supabase.functions.invoke('kyc-admin', { body: { action: 'view', id: kyc.id } });
+                  if (error || (data as any)?.error) { alert('Could not open photos'); setKyc((k: any) => ({ ...k, loading: false })); return; }
+                  const [a_url, s_url] = await Promise.all([displayUrl((data as any).idUrl), displayUrl((data as any).selfieUrl)]);
+                  setKyc((k: any) => ({ ...k, loading: false, shown: true, a_url, s_url }));
+                }}>{kyc.loading ? 'Opening…' : 'Show photos (logged, 5 min)'}</button>
+              ) : (
                 <div style={{ display: 'flex', gap: 10 }}>
                   {kyc.a_url
-                    ? <div><div className="muted" style={{ fontSize: 11, marginBottom: 3 }}>Aadhaar</div>
-                        <img src={kyc.a_url} onClick={() => setZoom({ url: kyc.a_url, label: 'Aadhaar' })}
+                    ? <div><div className="muted" style={{ fontSize: 11, marginBottom: 3 }}>ID</div>
+                        <img src={kyc.a_url} onClick={() => setZoom({ url: kyc.a_url, label: 'ID' })}
                           style={{ height: 70, borderRadius: 6, cursor: 'zoom-in', border: '1px solid var(--line)' }} /></div>
                     : null}
                   {kyc.s_url
